@@ -83,6 +83,13 @@ textarea, .login input { width: 100%; font: inherit; color: inherit; border: 0; 
 textarea { resize: vertical; min-height: 120px; } .video textarea { width: auto; margin-top: -6px; }
 .login input { height: 54px; } .login { width: 100%; justify-items: stretch; } .login .cta { justify-self: start; } .login .error { text-align: left; padding: 0; }
 .conta { font-size: 14px; color: var(--muted); text-align: right; margin-top: -6px; font-variant-numeric: tabular-nums; } .conta.down { color: var(--loss); }
+.escolha { display: grid; gap: 10px; }
+.dia { position: relative; } .dia::after { content: ""; position: absolute; right: 20px; top: 50%; width: 8px; height: 8px; margin-top: -7px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
+.dia select { width: 100%; height: 52px; appearance: none; font: inherit; color: inherit; border: 0; background: var(--fill); border-radius: 18px; padding: 0 44px 0 16px; } .dia option { background: var(--card); color: var(--ink); }
+.horas { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 8px; }
+.horas button { min-width: 0; min-height: 58px; padding: 6px 8px; background: var(--fill); border-radius: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.horas small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.horas [aria-pressed=true] { background: color-mix(in srgb, var(--blue) 14%, transparent); box-shadow: inset 0 0 0 2px var(--blue); } .horas button:disabled { cursor: default; color: var(--muted); } .horas button:disabled:not([aria-pressed=true]) { background: none; box-shadow: inset 0 0 0 1px var(--line); }
 .acoes { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; padding-bottom: 6px; }
 .acoes .pill { width: 100%; height: 52px; border-radius: 26px; font-weight: 600; } .acoes .apagar { background: #D70015; color: #fff; }
 .acoes.tres { grid-template-columns: 1fr 1fr; } .acoes.tres .main { grid-column: 1 / -1; } .cancelar { height: 52px; border-radius: 26px; font-weight: 600; margin-bottom: 6px; }

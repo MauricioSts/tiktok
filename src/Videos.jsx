@@ -7,11 +7,11 @@ const MAX = 2200;
 const quando = ms => new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(ms).replace(/\./g, '');
 const DIA = 864e5, FUSO = 'America/Sao_Paulo';
 const data = ms => new Intl.DateTimeFormat('en-CA', { timeZone: FUSO }).format(ms);
-function horario(ms) { // "hoje às 21h", "amanhã às 13h"
-  const h = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, hour: '2-digit', minute: '2-digit' }).format(ms).replace(':00', 'h').replace(':', 'h').replace(/^0/, '');
-  const dia = data(ms) === data(Date.now()) ? 'hoje' : data(ms) === data(Date.now() + DIA) ? 'amanhã' : new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, day: 'numeric', month: 'short' }).format(ms).replace(/\./g, '');
-  return `${dia} às ${h}`;
-}
+const hora = ms => new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, hour: '2-digit', minute: '2-digit' }).format(ms).replace(':00', 'h').replace(':', 'h').replace(/^0/, '');
+const perto = ms => (data(ms) === data(Date.now()) ? 'hoje' : data(ms) === data(Date.now() + DIA) ? 'amanhã' : null);
+const diaCurto = ms => new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, day: 'numeric', month: 'short' }).format(ms).replace(/\./g, '').replace(' de ', ' ');
+const semana = ms => new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, weekday: 'long' }).format(ms).replace('-feira', '');
+const horario = ms => `${perto(ms) ?? diaCurto(ms)} às ${hora(ms)}`; // "hoje às 21h", "31 dez às 13h"
 const Enter = ({ children }) => <AnimatedContent className="stack" trigger="mount" distance={18} duration={0.5} stagger={0.06}>{children}</AnimatedContent>;
 
 function Entrada({ onEntrar }) {
@@ -62,11 +62,41 @@ function Avisos({ avisar }) {
   );
 }
 
-function Video({ v, ensaio, proximo, onMudou, avisar }) {
+// Dia e horário em que o vídeo sai. "vaga" é o horário marcado agora, sempre um livre.
+function Escolha({ id, agenda, vaga, travado, onEscolher }) {
+  const dia = data(vaga.quando), dias = [...new Set(agenda.map(a => data(a.quando)))].map(d => agenda.filter(a => data(a.quando) === d)).filter(vs => vs.some(a => a.estado !== 'passou'));
+  const trocarDia = d => {
+    const livres = agenda.filter(a => data(a.quando) === d && a.estado === 'livre');
+    onEscolher((livres.find(a => hora(a.quando) === hora(vaga.quando)) ?? livres[0]).quando);
+  };
+  return (
+    <div className="escolha">
+      <label htmlFor={'d' + id}>Dia e horário</label>
+      <div className="dia">
+        <select id={'d' + id} value={dia} disabled={travado} onChange={e => trocarDia(e.target.value)}>
+          {dias.map(vs => {
+            const q = vs[0].quando, p = perto(q), cheio = !vs.some(a => a.estado === 'livre');
+            return <option key={q} value={data(q)} disabled={cheio}>{p ? `${p[0].toUpperCase()}${p.slice(1)}, ${diaCurto(q)}` : `${semana(q)[0].toUpperCase()}${semana(q).slice(1)}, ${diaCurto(q)}`}{cheio && ' (sem horário)'}</option>;
+          })}
+        </select>
+      </div>
+      <div className="horas" role="group" aria-label="Horário">
+        {agenda.filter(a => data(a.quando) === dia).map(a => (
+          <button type="button" key={a.quando} aria-pressed={a.quando === vaga.quando} disabled={travado || a.estado !== 'livre'} onClick={() => onEscolher(a.quando)}>
+            {hora(a.quando)}<small>{a.estado === 'livre' ? 'livre' : a.estado === 'passou' ? 'já passou' : a.por}</small>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Video({ v, ensaio, proximo, agenda, onMudou, avisar }) {
   const [legenda, setLegenda] = useState(v.legenda), [salva, setSalva] = useState(v.legenda);
-  const [src, setSrc] = useState(v.video), [indo, setIndo] = useState(false), [certeza, setCerteza] = useState(false);
+  const [src, setSrc] = useState(v.video), [indo, setIndo] = useState(false), [certeza, setCerteza] = useState(false), [escolha, setEscolha] = useState(null);
   const tentou = useRef(null);
   const livre = v.status === 'pronto' || v.status === 'erro', texto = legenda.trim();
+  const vagas = agenda.filter(a => a.estado === 'livre'), vaga = vagas.find(a => a.quando >= (escolha ?? 0)) ?? vagas[0]; // perdeu o horário escolhido: o próximo livre depois dele
   const acao = async (caminho, dados) => {
     setIndo(true);
     try { await pedir(`/videos/${v.id}/${caminho}`, 'POST', dados); } catch (e) { avisar(e.message); }
@@ -74,7 +104,7 @@ function Video({ v, ensaio, proximo, onMudou, avisar }) {
   };
   const agendar = async () => {
     setIndo(true);
-    try { const { quando: q } = await pedir(`/videos/${v.id}/agendar`, 'POST', { legenda: texto }); avisar(`Combinado: sai ${horario(q)}`); } catch (e) { avisar(e.message); }
+    try { const { quando: q } = await pedir(`/videos/${v.id}/agendar`, 'POST', { legenda: texto, quando: vaga?.quando }); avisar(`Combinado: sai ${horario(q)}`); } catch (e) { avisar(e.message); }
     await onMudou(); setIndo(false);
   };
   const salvar = async () => {
@@ -97,16 +127,17 @@ function Video({ v, ensaio, proximo, onMudou, avisar }) {
             <button className="pill" disabled={indo} onClick={() => setCerteza(false)}>Manter</button>
             <button className="pill apagar" disabled={indo} onClick={() => acao('descartar')}>Apagar de vez</button>
           </div>
-        ) : (
+        ) : <>
+          {vaga && <Escolha id={v.id} agenda={agenda} vaga={vaga} travado={indo} onEscolher={setEscolha} />}
           <div className="acoes tres">
-            <button className="pill main" disabled={indo || !texto || texto.length > MAX} onClick={agendar}>Postar {horario(proximo)}</button>
+            <button className="pill main" disabled={indo || !texto || texto.length > MAX} onClick={agendar}>Postar {horario(vaga?.quando ?? proximo)}</button>
             <button className="pill" disabled={indo} onClick={() => setCerteza(true)}>Descartar</button>
             <button className="pill" disabled={indo || !texto || texto.length > MAX} onClick={() => acao('postar', { legenda: texto })}>Postar agora</button>
           </div>
-        )}
+        </>}
       </>}
       {v.status === 'agendado' && <>
-        <p className="aviso" role="status"><span><b>Sai {horario(v.quando)}.</b> A VM posta sozinha, pode fechar o app.</span></p>
+        <p className="aviso" role="status"><span><b>Sai {horario(v.quando)}.</b> A VM posta sozinha, pode fechar o app. Para trocar o horário, cancele e escolha outro.</span></p>
         <button className="pill cancelar" disabled={indo} onClick={() => acao('cancelar')}>Cancelar</button>
       </>}
       {(v.status === 'subindo' || v.status === 'conferindo') && (
@@ -152,7 +183,7 @@ export default function Videos({ avisar }) {
       {erro && <p className="aviso ruim" role="alert">{erro}</p>}
       {dados.ensaio && <p className="aviso"><span><b>Modo ensaio.</b> O botão Postar funciona, mas nada vai para o TikTok.</span></p>}
       {!dados.fila.length && <section className="blank"><h2>Nenhum vídeo esperando</h2><p>Quando a VM terminar um vídeo, ele aparece aqui para você assistir e postar.</p></section>}
-      {dados.fila.map(v => <Video key={v.id} v={v} ensaio={dados.ensaio} proximo={dados.proximo} onMudou={buscar} avisar={avisar} />)}
+      {dados.fila.map(v => <Video key={v.id} v={v} ensaio={dados.ensaio} proximo={dados.proximo} agenda={dados.agenda ?? []} onMudou={buscar} avisar={avisar} />)}
       {dados.publicados.length > 0 && (
         <section>
           <h2 className="group-title">Publicados</h2>
