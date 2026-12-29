@@ -4,6 +4,13 @@ import { endereco, entrar, pedir, sair } from './api.js';
 
 const MAX = 2200;
 const quando = ms => new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(ms).replace(/\./g, '');
+const DIA = 864e5, FUSO = 'America/Sao_Paulo';
+const data = ms => new Intl.DateTimeFormat('en-CA', { timeZone: FUSO }).format(ms);
+function horario(ms) { // "hoje às 21h", "amanhã às 13h"
+  const h = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, hour: '2-digit', minute: '2-digit' }).format(ms).replace(':00', 'h').replace(':', 'h').replace(/^0/, '');
+  const dia = data(ms) === data(Date.now()) ? 'hoje' : data(ms) === data(Date.now() + DIA) ? 'amanhã' : new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, day: 'numeric', month: 'short' }).format(ms).replace(/\./g, '');
+  return `${dia} às ${h}`;
+}
 const Enter = ({ children }) => <AnimatedContent className="stack" trigger="mount" distance={18} duration={0.5} stagger={0.06}>{children}</AnimatedContent>;
 
 function Entrada({ onEntrar }) {
@@ -30,7 +37,7 @@ function Entrada({ onEntrar }) {
   );
 }
 
-function Video({ v, ensaio, onMudou, avisar }) {
+function Video({ v, ensaio, proximo, onMudou, avisar }) {
   const [legenda, setLegenda] = useState(v.legenda), [salva, setSalva] = useState(v.legenda);
   const [src, setSrc] = useState(v.video), [indo, setIndo] = useState(false), [certeza, setCerteza] = useState(false);
   const tentou = useRef(null);
@@ -39,6 +46,11 @@ function Video({ v, ensaio, onMudou, avisar }) {
     setIndo(true);
     try { await pedir(`/videos/${v.id}/${caminho}`, 'POST', dados); } catch (e) { avisar(e.message); }
     await onMudou(); setIndo(false); setCerteza(false);
+  };
+  const agendar = async () => {
+    setIndo(true);
+    try { const { quando: q } = await pedir(`/videos/${v.id}/agendar`, 'POST', { legenda: texto }); avisar(`Combinado: sai ${horario(q)}`); } catch (e) { avisar(e.message); }
+    await onMudou(); setIndo(false);
   };
   const salvar = async () => {
     if (!livre || !texto || texto.length > MAX || texto === salva) return;
@@ -61,11 +73,16 @@ function Video({ v, ensaio, onMudou, avisar }) {
             <button className="pill apagar" disabled={indo} onClick={() => acao('descartar')}>Apagar de vez</button>
           </div>
         ) : (
-          <div className="acoes">
+          <div className="acoes tres">
+            <button className="pill main" disabled={indo || !texto || texto.length > MAX} onClick={agendar}>Postar {horario(proximo)}</button>
             <button className="pill" disabled={indo} onClick={() => setCerteza(true)}>Descartar</button>
-            <button className="pill main" disabled={indo || !texto || texto.length > MAX} onClick={() => acao('postar', { legenda: texto })}>{v.status === 'erro' ? 'Tentar de novo' : 'Postar'}</button>
+            <button className="pill" disabled={indo || !texto || texto.length > MAX} onClick={() => acao('postar', { legenda: texto })}>Postar agora</button>
           </div>
         )}
+      </>}
+      {v.status === 'agendado' && <>
+        <p className="aviso" role="status"><span><b>Sai {horario(v.quando)}.</b> A VM posta sozinha, pode fechar o app.</span></p>
+        <button className="pill cancelar" disabled={indo} onClick={() => acao('cancelar')}>Cancelar</button>
       </>}
       {(v.status === 'subindo' || v.status === 'conferindo') && (
         <p className="aviso" role="status"><i className="roda" aria-hidden="true" />{v.status === 'subindo' ? 'Enviando o vídeo…' : ensaio ? 'Conferindo…' : 'Esperando o TikTok confirmar…'}</p>
@@ -110,7 +127,7 @@ export default function Videos({ avisar }) {
       {erro && <p className="aviso ruim" role="alert">{erro}</p>}
       {dados.ensaio && <p className="aviso"><span><b>Modo ensaio.</b> O botão Postar funciona, mas nada vai para o TikTok.</span></p>}
       {!dados.fila.length && <section className="blank"><h2>Nenhum vídeo esperando</h2><p>Quando a VM terminar um vídeo, ele aparece aqui para você assistir e postar.</p></section>}
-      {dados.fila.map(v => <Video key={v.id} v={v} ensaio={dados.ensaio} onMudou={buscar} avisar={avisar} />)}
+      {dados.fila.map(v => <Video key={v.id} v={v} ensaio={dados.ensaio} proximo={dados.proximo} onMudou={buscar} avisar={avisar} />)}
       {dados.publicados.length > 0 && (
         <section>
           <h2 className="group-title">Publicados</h2>
