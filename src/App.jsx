@@ -1,15 +1,17 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import AnimatedContent from './reactbits/AnimatedContent.jsx';
 import Counter from './reactbits/Counter.jsx';
 import GlassSurface, { GlassLens } from './reactbits/GlassSurface.jsx';
 import Chart from './Chart.jsx';
 import Sheet from './Sheet.jsx';
+import Videos from './Videos.jsx';
 import { KEY, METRICS, clean, dayNum, fmtDate, load, num, parseRecords, sign, signed, signed1, store, today, tone } from './data.js';
 
 const TABS = [
   ['Resumo', <path d="M5 20v-6M12 20V4M19 20v-9" />],
-  ['Histórico', <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />]
+  ['Histórico', <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />],
+  ['Vídeos', <path d="M7 4.5v15l12-7.5z" />]
 ];
 const Icon = ({ children, size = 24 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
@@ -135,6 +137,7 @@ export default function App() {
     setSheet(null);
     setToast(text ? { text, before } : null);
   };
+  const avisar = useCallback(text => setToast({ text }), []);
   const go = i => { if (i !== tab) { setTab(i); scrollTo(0, 0); } };
 
   const exportFile = () => {
@@ -162,13 +165,14 @@ export default function App() {
         <h1>{TABS[tab][0]}</h1>
         {tab === 0
           ? <Summary key="r" records={records} onAdd={() => setSheet({ editing: null })} />
+          : tab === 2 ? <Videos key="v" avisar={avisar} />
           : <History key="h" records={records} onEdit={date => setSheet({ editing: date })} onExport={exportFile} onImport={() => file.current.click()} />}
       </main>
       <input ref={file} type="file" accept=".json,application/json" hidden onChange={importFile} />
 
       <div className="edge" aria-hidden="true" />
       <div className="dock">
-        <GlassSurface className="bar" width={216} height={62} borderRadius={31} intro={false}>
+        <GlassSurface className="bar" width={Math.min(276, innerWidth - 98)} height={62} borderRadius={31} intro={false}>
           <nav className="tabs" aria-label="Seções">
             {TABS.map(([name, icon], i) => (
               <button key={name} aria-current={i === tab ? 'page' : undefined} onClick={() => go(i)}><Icon>{icon}</Icon>{name}</button>

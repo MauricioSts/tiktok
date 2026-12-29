@@ -74,6 +74,23 @@ h1 { font-size: 34px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em
 .line:disabled { color: var(--muted); opacity: .6; cursor: default; } .line.danger { color: var(--loss); }
 .note { font-size: 14px; color: var(--muted); padding: 8px 18px; }
 
+.video { padding: 12px; display: grid; gap: 12px; }
+.video video { display: block; width: 100%; aspect-ratio: 9 / 16; max-height: 68vh; object-fit: contain; background: #000; border-radius: 18px; }
+.video > :not(video) { margin-inline: 6px; }
+.video-info h2 { overflow-wrap: anywhere; } .video-info p { font-size: 15px; color: var(--muted); }
+.video label, .login label { font-size: 15px; font-weight: 600; }
+textarea, .login input { width: 100%; font: inherit; color: inherit; border: 0; background: var(--fill); border-radius: 18px; padding: 13px 16px; }
+textarea { resize: vertical; min-height: 120px; } .video textarea { width: auto; margin-top: -6px; }
+.login input { height: 54px; } .login { width: 100%; justify-items: stretch; } .login .cta { justify-self: start; } .login .error { text-align: left; padding: 0; }
+.conta { font-size: 14px; color: var(--muted); text-align: right; margin-top: -6px; font-variant-numeric: tabular-nums; } .conta.down { color: var(--loss); }
+.acoes { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; padding-bottom: 6px; }
+.acoes .pill { width: 100%; height: 52px; border-radius: 26px; font-weight: 600; } .acoes .apagar { background: #D70015; color: #fff; }
+.pill:disabled, .cta:disabled { opacity: .5; cursor: default; }
+.aviso { display: flex; align-items: center; gap: 10px; background: var(--fill); border-radius: 18px; padding: 12px 16px; font-size: 15px; } .aviso.ruim { display: block; color: var(--loss); }
+.roda { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--line); border-top-color: var(--blue); animation: roda .8s linear infinite; }
+@keyframes roda { to { transform: rotate(1turn); } }
+.feito { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 18px; } .feito span { min-width: 0; overflow-wrap: anywhere; } .feito small { display: block; font-size: 14px; color: var(--muted); } .feito a { flex: none; color: var(--blue); font-weight: 600; text-decoration: none; padding: 10px 0; }
+
 .edge { position: fixed; inset: auto 0 0; height: 110px; background: linear-gradient(transparent, var(--bg)); opacity: .85; pointer-events: none; }
 .dock { position: fixed; left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 12px; pointer-events: none; }
 .dock > * { pointer-events: auto; }
