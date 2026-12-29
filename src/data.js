@@ -36,9 +36,9 @@ export function parseCount(text) {
 }
 
 /* ---------- registros ---------- */
-const validRecord = r => r && validDate(r.date) && FIELDS.every(f => Number.isSafeInteger(r[f]) && r[f] >= 0);
+const validRecord = r => r && validDate(r.date) && FIELDS.every(f => Number.isSafeInteger(r[f]) && r[f] >= 0) && (r.views === undefined || (Number.isSafeInteger(r.views) && r.views >= 0));
 export const clean = list =>
-  [...new Map(list.map(({ date, followers, likes, videos }) => [date, { date, followers, likes, videos }])).values()]
+  [...new Map(list.map(({ date, followers, likes, videos, views, auto }) => [date, { date, followers, likes, videos, ...(views !== undefined && { views }), ...(auto && { auto: true }) }])).values()]
     .sort((a, b) => (a.date < b.date ? -1 : 1));
 
 export function parseRecords(text) {
@@ -61,4 +61,16 @@ export function load() {
 }
 export function store(list) {
   try { localStorage.setItem(KEY, JSON.stringify(list)); return true; } catch { return false; }
+}
+
+/* ---------- números que a VM lê sozinha ---------- */
+// O dia de hoje sempre vem da VM. Um dia passado que a pessoa digitou ou corrigiu fica como está.
+export function juntar(list, dias) {
+  const novo = new Map(list.map(r => [r.date, r]));
+  for (const [date, n] of Object.entries(dias ?? {})) {
+    const r = { date, ...n, auto: true }, tem = novo.get(date);
+    if (validRecord(r) && (!tem || tem.auto || date === today())) novo.set(date, r);
+  }
+  const final = clean([...novo.values()]);
+  return JSON.stringify(final) === JSON.stringify(list) ? list : final;
 }

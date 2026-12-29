@@ -25,8 +25,10 @@ function barPath(x, w, y0, y1) {
   return `M${x} ${y0}V${y1 - k * r}Q${x} ${y1} ${x + r} ${y1}H${x + w - r}Q${x + w} ${y1} ${x + w} ${y1 - k * r}V${y0}Z`;
 }
 
-export default function Chart({ records }) {
+export default function Chart({ records: todos }) {
   const [metric, setMetric] = useState('followers');
+  const comViews = todos.filter(r => r.views !== undefined), records = metric === 'views' ? comViews : todos;
+  const nomes = comViews.length > 1 ? { followers: 'Seguidores', likes: 'Curtidas', views: 'Views', videos: 'Vídeos' } : METRICS;
   const [range, setRange] = useState('30');
   const [picked, setPicked] = useState(null);
   const [ref, W] = useWidth();
@@ -65,7 +67,7 @@ export default function Chart({ records }) {
         <h2>Ganho por dia</h2>
         <Segmented small label="Período" options={[['30', '30 dias'], ['all', 'Tudo']]} value={range} onChange={change(setRange)} />
       </div>
-      <Segmented label="Métrica" options={Object.entries(METRICS)} value={metric} onChange={change(setMetric)} />
+      <Segmented small={comViews.length > 1} label="Métrica" options={Object.entries(nomes)} value={metric} onChange={change(setMetric)} />
       <p className="readout">
         <b className={tone(bar ? bar.total : mean)}>{bar ? signed(bar.total) : signed1(mean)}</b>{' '}
         <span>{!bar ? 'em média por dia' : bar.n > 1
@@ -73,7 +75,7 @@ export default function Chart({ records }) {
       </p>
       <div ref={ref} className="plot">
         {W > 0 && (
-          <svg width={W} height={H} role="img" aria-label={`${METRICS[metric]} ganhos por dia. Os valores estão na aba Histórico.`}
+          <svg width={W} height={H} role="img" aria-label={`${nomes[metric]} ganhos por dia. Os valores estão na aba Histórico.`}
             onPointerMove={pick} onPointerDown={pick} onPointerLeave={() => setPicked(null)}>
             {ticks.map(v => (
               <g key={v}>

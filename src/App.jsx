@@ -6,7 +6,8 @@ import GlassSurface, { GlassLens } from './reactbits/GlassSurface.jsx';
 import Chart from './Chart.jsx';
 import Sheet from './Sheet.jsx';
 import Videos from './Videos.jsx';
-import { KEY, METRICS, clean, dayNum, fmtDate, load, num, parseRecords, sign, signed, signed1, store, today, tone } from './data.js';
+import { pedir, temPasse } from './api.js';
+import { KEY, METRICS, clean, dayNum, fmtDate, juntar, load, num, parseRecords, sign, signed, signed1, store, today, tone } from './data.js';
 
 const TABS = [
   ['Resumo', <path d="M5 20v-6M12 20V4M19 20v-9" />],
@@ -45,13 +46,14 @@ function Hero({ last, prev }) {
   );
 }
 
-function Summary({ records, onAdd }) {
+const hora = ms => new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(ms);
+function Summary({ records, vivo, onAdd }) {
   const last = records.at(-1), prev = records.at(-2);
   if (!last) return (
     <Enter>
       <section className="blank">
         <h2>Comece com os números de hoje</h2>
-        <p>Anote seguidores, curtidas e vídeos. No segundo registro, o crescimento aparece aqui.</p>
+        <p>Entre com a senha na aba Vídeos e os números chegam sozinhos. Ou anote à mão.</p>
         <button className="cta" onClick={onAdd}>Registrar hoje</button>
       </section>
     </Enter>
@@ -59,6 +61,7 @@ function Summary({ records, onAdd }) {
   return (
     <Enter>
       <Hero last={last} prev={prev} />
+      {vivo?.lido && <p className="vivo"><i aria-hidden="true" className={Date.now() - vivo.lido < 3e5 ? '' : 'velho'} />Lido do TikTok às {hora(vivo.lido)}</p>}
       <div className="pair">
         {['likes', 'videos'].map(f => (
           <section className="card stat" key={f}>
@@ -67,7 +70,27 @@ function Summary({ records, onAdd }) {
           </section>
         ))}
       </div>
+      {last.views !== undefined && (
+        <section className="card stat">
+          <h2>Views</h2>
+          {prev?.views !== undefined ? <><b className={tone(last.views - prev.views)}>{signed(last.views - prev.views)}</b><p>Total: {num(last.views)}</p></> : <b>{num(last.views)}</b>}
+        </section>
+      )}
       {prev && <Chart records={records} />}
+      {vivo?.videos.length > 0 && (
+        <section>
+          <h2 className="group-title">Seus vídeos</h2>
+          <div className="group">
+            {vivo.videos.map(v => (
+              <div className="feito" key={v.saiu + v.texto}>
+                <span className="linha-video">{v.texto || 'Sem legenda'}<small>{fmtDate(new Date(v.saiu).toISOString().slice(0, 10))}, {num(v.curtidas)} curtidas</small></span>
+                <b>{num(v.views)}<small>views</small></b>
+              </div>
+            ))}
+          </div>
+          <p className="note">As views dos vídeos mais antigos atualizam a cada 4 horas.</p>
+        </section>
+      )}
     </Enter>
   );
 }
@@ -115,7 +138,8 @@ function History({ records, onEdit, onExport, onImport }) {
 
 export default function App() {
   const [records, setRecords] = useState(load);
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useState(() => (new URLSearchParams(location.search).get('aba') === 'videos' ? 2 : 0));
+  const [vivo, setVivo] = useState(null); // o que a VM leu do TikTok
   const [sheet, setSheet] = useState(null); // null, { editing: data | null }
   const [toast, setToast] = useState(null); // { text, before }
   const file = useRef(null);
@@ -130,6 +154,29 @@ export default function App() {
     const t = setTimeout(() => setToast(null), 6000);
     return () => clearTimeout(t);
   }, [toast]);
+
+  useEffect(() => {
+    let vale = true;
+    const buscar = async () => {
+      if (document.hidden || !temPasse()) return;
+      try {
+        const d = await pedir('/numeros');
+        if (!vale) return;
+        const antes = load(), list = juntar(antes, d.dias);
+        if (list !== antes && store(list)) setRecords(list);
+        setVivo(d);
+      } catch (e) { if (vale && e.status === 401) setVivo(null); }
+    };
+    buscar();
+    const t = setInterval(buscar, 30000);
+    document.addEventListener('visibilitychange', buscar);
+    return () => { vale = false; clearInterval(t); document.removeEventListener('visibilitychange', buscar); };
+  }, [tab]);
+  useEffect(() => { // tocou num aviso com o app aberto
+    const abrir = e => { if (e.data === 'videos') setTab(2); };
+    navigator.serviceWorker?.addEventListener('message', abrir);
+    return () => navigator.serviceWorker?.removeEventListener('message', abrir);
+  }, []);
 
   const commit = (list, text, before) => {
     if (!store(list)) return setToast({ text: 'Não consegui salvar: o navegador bloqueou o armazenamento.' });
@@ -162,9 +209,9 @@ export default function App() {
     <>
       <div className={'wash ' + mood} aria-hidden="true" />
       <main>
-        <h1>{TABS[tab][0]}</h1>
+        <h1><img src="/icone-180.png" alt="" width="36" height="36" />{TABS[tab][0]}</h1>
         {tab === 0
-          ? <Summary key="r" records={records} onAdd={() => setSheet({ editing: null })} />
+          ? <Summary key="r" records={records} vivo={vivo} onAdd={() => setSheet({ editing: null })} />
           : tab === 2 ? <Videos key="v" avisar={avisar} />
           : <History key="h" records={records} onEdit={date => setSheet({ editing: date })} onExport={exportFile} onImport={() => file.current.click()} />}
       </main>

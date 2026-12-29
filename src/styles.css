@@ -130,3 +130,9 @@ textarea { resize: vertical; min-height: 120px; } .video textarea { width: auto;
   .sheet { bottom: auto; top: 12vh; height: auto; max-height: 80vh; padding-bottom: 24px; border-radius: 38px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+h1 { display: flex; align-items: center; gap: 12px; } h1 img { border-radius: 9px; flex: none; }
+.vivo { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--muted); }
+.vivo i { width: 8px; height: 8px; border-radius: 50%; background: #30B158; flex: none; } .vivo .velho { background: var(--muted); }
+.linha-video { flex: 1; } .feito > b { text-align: right; font-variant-numeric: tabular-nums; } .feito > b small { font-weight: 400; }
+.chart .seg.small button { padding: 0 8px; }

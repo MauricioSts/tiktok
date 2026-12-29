@@ -4,6 +4,7 @@ const CHAVE = 'tiktok-videos-passe';
 let passe = null;
 try { passe = localStorage.getItem(CHAVE); } catch {}
 
+export const temPasse = () => !!passe;
 export const endereco = caminho => BASE + caminho;
 function guardar(t) {
   passe = t;

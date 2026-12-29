@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AnimatedContent from './reactbits/AnimatedContent.jsx';
 import { endereco, entrar, pedir, sair } from './api.js';
+import { desligar, faltaInstalar, ligado, ligar, temAvisos } from './avisos.js';
 
 const MAX = 2200;
 const quando = ms => new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(ms).replace(/\./g, '');
@@ -34,6 +35,30 @@ function Entrada({ onEntrar }) {
         <button className="cta" disabled={indo}>{indo ? 'Entrando…' : 'Entrar'}</button>
       </form>
     </Enter>
+  );
+}
+
+function Avisos({ avisar }) {
+  const [on, setOn] = useState(null), [indo, setIndo] = useState(false);
+  useEffect(() => { ligado().then(setOn, () => setOn(false)); }, []);
+  const trocar = async () => {
+    setIndo(true);
+    try { if (on) await desligar(); else await ligar(); setOn(!on); if (on) avisar('Avisos desligados'); } catch (e) { avisar(e.message); }
+    setIndo(false);
+  };
+  if (on === null) return null;
+  return (
+    <section>
+      <h2 className="group-title">Avisos no celular</h2>
+      {faltaInstalar || !temAvisos ? (
+        <p className="aviso"><span>{faltaInstalar
+          ? <><b>No iPhone, instale o app primeiro.</b> No Safari, toque em Compartilhar e em Adicionar à Tela de Início. Depois abra pelo ícone novo e ligue os avisos aqui.</>
+          : <><b>Este navegador não tem avisos.</b> Abra pelo Chrome, no Android, ou pelo Safari, no iPhone.</>}</span></p>
+      ) : <>
+        <div className="group"><button className="line" disabled={indo} onClick={trocar}>{indo ? 'Só um momento…' : on ? 'Desligar avisos' : 'Ligar avisos neste celular'}</button></div>
+        <p className="note">Aviso quando um vídeo sai no TikTok, quando dá erro e, às 8h, quais ficaram prontos de madrugada.</p>
+      </>}
+    </section>
   );
 }
 
@@ -141,6 +166,7 @@ export default function Videos({ avisar }) {
           </div>
         </section>
       )}
+      <Avisos avisar={avisar} />
       {!dados.aberto && <div className="group"><button className="line" onClick={() => sair().then(() => { setDados(null); setDentro(false); })}>Sair dos vídeos</button></div>}
     </Enter>
   );
