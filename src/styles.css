@@ -146,3 +146,4 @@ textarea { resize: vertical; min-height: 120px; } .video textarea { width: auto;
 .linha-video { flex: 1; } .feito > b { text-align: right; font-variant-numeric: tabular-nums; } .feito > b small { font-weight: 400; }
 .chart .card-head { margin-bottom: 0; } .chart .card-head span { font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; } .chart .readout { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 0 8px; } .readout p + p { flex: none; }
 .ajustes p { font-size: 15px; color: var(--muted); margin-top: -6px; }
+.topo + .seg { margin-top: 18px; }

@@ -7,8 +7,10 @@ import Graficos from './Graficos.jsx';
 import Sheet from './Sheet.jsx';
 import Videos from './Videos.jsx';
 import { pedir, temPasse } from './api.js';
+import { CANAIS, canalAtual, trocarCanal } from './canal.js';
+import Segmented from './Segmented.jsx';
 import { fotoGuardada, puxarFoto } from './foto.js';
-import { KEY, METRICS, clean, dayNum, fmtDate, juntar, load, num, parseRecords, sign, signed, signed1, store, today, tone } from './data.js';
+import { chave, METRICS, clean, dayNum, fmtDate, juntar, load, num, parseRecords, sign, signed, signed1, store, today, tone } from './data.js';
 
 const TABS = [
   ['Resumo', <path d="M5 20v-6M12 20V4M19 20v-9" />],
@@ -129,8 +131,14 @@ function History({ records, onEdit, onExport, onImport }) {
 }
 
 export default function App() {
-  const [records, setRecords] = useState(load);
+  const [canal, setCanal] = useState(canalAtual);
   const [tab, setTab] = useState(() => (new URLSearchParams(location.search).get('aba') === 'videos' ? 2 : 0));
+  // a chave recomeça a tela do zero: nada de um canal aparece no outro
+  return <Tela key={canal.id} canal={canal} tab={tab} setTab={setTab} onCanal={id => { setCanal(trocarCanal(id)); scrollTo(0, 0); }} />;
+}
+
+function Tela({ canal, tab, setTab, onCanal }) {
+  const [records, setRecords] = useState(load);
   const [vivo, setVivo] = useState(null); // o que a VM leu do TikTok
   const [foto, setFoto] = useState(fotoGuardada);
   const [sheet, setSheet] = useState(null); // null, { editing: data | null }
@@ -138,7 +146,7 @@ export default function App() {
   const file = useRef(null);
 
   useEffect(() => { // outra aba do navegador salvou algo
-    const sync = e => { if (e.key === KEY) setRecords(load()); };
+    const sync = e => { if (e.key === chave()) setRecords(load()); };
     addEventListener('storage', sync);
     return () => removeEventListener('storage', sync);
   }, []);
@@ -184,7 +192,7 @@ export default function App() {
 
   const exportFile = () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' }));
-    Object.assign(document.createElement('a'), { href: url, download: `tiktok-${today()}.json` }).click();
+    Object.assign(document.createElement('a'), { href: url, download: `tiktok-${canal.id && canal.id + '-'}${today()}.json` }).click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const importFile = async e => {
@@ -205,9 +213,10 @@ export default function App() {
       <div className={'wash ' + mood} aria-hidden="true" />
       <main>
         <header className="topo">
-          <img src={foto ?? '/icone-180.png'} alt="" width="54" height="54" />
-          <div><p>Quadro a Quadro</p><h1>{TABS[tab][0]}</h1></div>
+          <img src={foto ?? canal.logo} alt="" width="54" height="54" />
+          <div><p>{canal.nome}</p><h1>{TABS[tab][0]}</h1></div>
         </header>
+        <Segmented label="Canal" options={CANAIS.map(c => [c.id, c.curto])} value={canal.id} onChange={id => id !== canal.id && onCanal(id)} />
         {tab === 0
           ? <Summary key="r" records={records} vivo={vivo} onAdd={() => setSheet({ editing: null })} />
           : tab === 2 ? <Videos key="v" avisar={avisar} />

@@ -1,11 +1,12 @@
 /* Fala com o serviço de vídeos da VM. A senha não fica guardada: só o passe que a VM devolve. */
+import { rotaDoCanal } from './canal.js';
 const BASE = import.meta.env.VITE_VIDEOS_API ?? 'https://videos.147-15-7-227.sslip.io';
 const CHAVE = 'tiktok-videos-passe';
 let passe = null;
 try { passe = localStorage.getItem(CHAVE); } catch {}
 
 export const temPasse = () => !!passe;
-export const endereco = caminho => BASE + caminho;
+export const endereco = caminho => BASE + rotaDoCanal(caminho);
 function guardar(t) {
   passe = t;
   try { t ? localStorage.setItem(CHAVE, t) : localStorage.removeItem(CHAVE); } catch {}
@@ -14,7 +15,7 @@ function guardar(t) {
 export async function pedir(caminho, metodo = 'GET', dados) {
   let r;
   try {
-    r = await fetch(BASE + caminho, {
+    r = await fetch(endereco(caminho), {
       method: metodo, signal: AbortSignal.timeout(20000), cache: 'no-store',
       headers: { ...(passe && { Authorization: `Bearer ${passe}` }), ...(dados && { 'Content-Type': 'application/json' }) },
       body: dados && JSON.stringify(dados)

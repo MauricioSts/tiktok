@@ -1,6 +1,7 @@
 /* Formato salvo (é o mesmo do Exportar/Importar, pronto para a automação):
    [{ "date": "2026-12-29", "followers": 1200, "likes": 34000, "videos": 87 }, ...] */
-export const KEY = 'tiktok-crescimento';
+import { chaveDoCanal } from './canal.js';
+export const chave = () => chaveDoCanal('tiktok-crescimento');
 export const METRICS = { followers: 'Seguidores', likes: 'Curtidas', videos: 'Vídeos' };
 export const FIELDS = Object.keys(METRICS);
 
@@ -51,16 +52,16 @@ export function parseRecords(text) {
 }
 export function load() {
   let raw = null;
-  try { raw = localStorage.getItem(KEY); } catch { return []; }
+  try { raw = localStorage.getItem(chave()); } catch { return []; }
   if (!raw) return [];
   const list = parseRecords(raw);
   if (list) return list;
   // Dados ilegíveis: guarda uma cópia antes que um novo registro passe por cima.
-  try { localStorage.setItem(KEY + '-copia', raw); } catch {}
+  try { localStorage.setItem(chave() + '-copia', raw); } catch {}
   return [];
 }
 export function store(list) {
-  try { localStorage.setItem(KEY, JSON.stringify(list)); return true; } catch { return false; }
+  try { localStorage.setItem(chave(), JSON.stringify(list)); return true; } catch { return false; }
 }
 
 /* ---------- números que a VM lê sozinha ---------- */
