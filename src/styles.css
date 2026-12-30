@@ -41,11 +41,13 @@ h1 { font-size: 34px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em
 .stat p { font-size: 15px; color: var(--muted); }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .readout { margin: 16px 0 8px; min-height: 30px; color: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums; }
-.readout b { font-size: 22px; }
+.readout b { font-size: 22px; } :where(.readout b) { color: var(--ink); }
 .plot svg { display: block; touch-action: pan-y; }
 .plot text { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .plot .grid { stroke: var(--line); } .plot .zero { stroke: var(--muted); }
 .plot path { transition: opacity .15s; }
+.plot .traco { fill: none; stroke: var(--gain); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; } .plot .ponto { fill: var(--gain); stroke: var(--card); stroke-width: 2; }
+.ajustes { display: grid; gap: 10px; margin-top: 4px; } .ajustes h2 { font-size: 20px; font-weight: 600; }
 
 .seg { display: flex; background: var(--fill); border-radius: 18px; padding: 3px; }
 .seg button { position: relative; flex: 1; min-height: 34px; padding: 0 12px; font-size: 15px; font-weight: 500; white-space: nowrap; border-radius: 15px; }
@@ -138,8 +140,9 @@ textarea { resize: vertical; min-height: 120px; } .video textarea { width: auto;
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
-h1 { display: flex; align-items: center; gap: 12px; } h1 img { border-radius: 9px; flex: none; }
+.topo { display: flex; align-items: center; gap: 14px; } .topo img { border-radius: 14px; flex: none; } .topo p { font-size: 15px; font-weight: 600; color: var(--muted); } .topo h1 { line-height: 1.1; }
 .vivo { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--muted); }
 .vivo i { width: 8px; height: 8px; border-radius: 50%; background: #30B158; flex: none; } .vivo .velho { background: var(--muted); }
 .linha-video { flex: 1; } .feito > b { text-align: right; font-variant-numeric: tabular-nums; } .feito > b small { font-weight: 400; }
-.chart .seg.small button { padding: 0 8px; }
+.chart .card-head { margin-bottom: 0; } .chart .card-head span { font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; } .chart .readout { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 0 8px; } .readout p + p { flex: none; }
+.ajustes p { font-size: 15px; color: var(--muted); margin-top: -6px; }

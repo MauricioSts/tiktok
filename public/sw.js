@@ -4,7 +4,7 @@ addEventListener('activate', e => e.waitUntil(clients.claim()));
 addEventListener('push', e => {
   let d = {};
   try { d = e.data.json(); } catch {}
-  e.waitUntil(registration.showNotification(d.titulo ?? 'Crescimento', { body: d.corpo ?? 'Abra o app para ver.', icon: '/icone-192.png', lang: 'pt-BR' }));
+  e.waitUntil(registration.showNotification(d.titulo ?? 'Quadro a Quadro', { body: d.corpo ?? 'Abra o app para ver.', icon: '/icone-192.png', lang: 'pt-BR' }));
 });
 addEventListener('notificationclick', e => {
   e.notification.close();

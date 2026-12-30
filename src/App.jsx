@@ -3,10 +3,11 @@ import { AnimatePresence, motion } from 'motion/react';
 import AnimatedContent from './reactbits/AnimatedContent.jsx';
 import Counter from './reactbits/Counter.jsx';
 import GlassSurface, { GlassLens } from './reactbits/GlassSurface.jsx';
-import Chart from './Chart.jsx';
+import Graficos from './Graficos.jsx';
 import Sheet from './Sheet.jsx';
 import Videos from './Videos.jsx';
 import { pedir, temPasse } from './api.js';
+import { fotoGuardada, puxarFoto } from './foto.js';
 import { KEY, METRICS, clean, dayNum, fmtDate, juntar, load, num, parseRecords, sign, signed, signed1, store, today, tone } from './data.js';
 
 const TABS = [
@@ -41,7 +42,7 @@ function Hero({ last, prev }) {
           {gap > 1 && `, média de ${signed1(value / gap)} por dia`}
           <br />Total: {num(last.followers)}
         </p>
-      ) : <p>Em {fmtDate(last.date)}. Registre outro dia para ver o crescimento.</p>}
+      ) : <p>Em {fmtDate(last.date)}. Os gráficos começam no segundo dia.</p>}
     </section>
   );
 }
@@ -62,21 +63,12 @@ function Summary({ records, vivo, onAdd }) {
     <Enter>
       <Hero last={last} prev={prev} />
       {vivo?.lido && <p className="vivo"><i aria-hidden="true" className={Date.now() - vivo.lido < 3e5 ? '' : 'velho'} />Lido do TikTok às {hora(vivo.lido)}</p>}
-      <div className="pair">
-        {['likes', 'videos'].map(f => (
-          <section className="card stat" key={f}>
-            <h2>{METRICS[f]}</h2>
-            {prev ? <><b className={tone(last[f] - prev[f])}>{signed(last[f] - prev[f])}</b><p>Total: {num(last[f])}</p></> : <b>{num(last[f])}</b>}
-          </section>
-        ))}
-      </div>
-      {last.views !== undefined && (
-        <section className="card stat">
-          <h2>Views</h2>
-          {prev?.views !== undefined ? <><b className={tone(last.views - prev.views)}>{signed(last.views - prev.views)}</b><p>Total: {num(last.views)}</p></> : <b>{num(last.views)}</b>}
-        </section>
-      )}
-      {prev && <Chart records={records} />}
+      {prev ? <Graficos records={records} /> : <>
+        <div className="pair">
+          {['likes', 'videos'].map(f => <section className="card stat" key={f}><h2>{METRICS[f]}</h2><b>{num(last[f])}</b></section>)}
+        </div>
+        {last.views !== undefined && <section className="card stat"><h2>Views</h2><b>{num(last.views)}</b></section>}
+      </>}
       {vivo?.videos.length > 0 && (
         <section>
           <h2 className="group-title">Seus vídeos</h2>
@@ -140,6 +132,7 @@ export default function App() {
   const [records, setRecords] = useState(load);
   const [tab, setTab] = useState(() => (new URLSearchParams(location.search).get('aba') === 'videos' ? 2 : 0));
   const [vivo, setVivo] = useState(null); // o que a VM leu do TikTok
+  const [foto, setFoto] = useState(fotoGuardada);
   const [sheet, setSheet] = useState(null); // null, { editing: data | null }
   const [toast, setToast] = useState(null); // { text, before }
   const file = useRef(null);
@@ -165,6 +158,8 @@ export default function App() {
         const antes = load(), list = juntar(antes, d.dias);
         if (list !== antes && store(list)) setRecords(list);
         setVivo(d);
+        const nova = await puxarFoto(d.foto).catch(() => null);
+        if (vale && nova) setFoto(nova);
       } catch (e) { if (vale && e.status === 401) setVivo(null); }
     };
     buscar();
@@ -209,7 +204,10 @@ export default function App() {
     <>
       <div className={'wash ' + mood} aria-hidden="true" />
       <main>
-        <h1><img src="/icone-180.png" alt="" width="36" height="36" />{TABS[tab][0]}</h1>
+        <header className="topo">
+          <img src={foto ?? '/icone-180.png'} alt="" width="54" height="54" />
+          <div><p>Quadro a Quadro</p><h1>{TABS[tab][0]}</h1></div>
+        </header>
         {tab === 0
           ? <Summary key="r" records={records} vivo={vivo} onAdd={() => setSheet({ editing: null })} />
           : tab === 2 ? <Videos key="v" avisar={avisar} />
