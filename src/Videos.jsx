@@ -55,6 +55,24 @@ function Avisos({ avisar }) {
   );
 }
 
+const lista = h => h.length > 1 ? h.slice(0, -1).join(', ') + ' e ' + h.at(-1) : h[0];
+function Geracao({ g, onMudou, avisar }) {
+  const [indo, setIndo] = useState(false);
+  const trocar = async () => {
+    setIndo(true);
+    try { await pedir('/videos/geracao', 'POST', { ligada: !g.ligada }); avisar(g.ligada ? 'Geração pausada' : 'Geração ligada'); } catch (e) { avisar(e.message); }
+    await onMudou(); setIndo(false);
+  };
+  return (
+    <section className="card geracao" aria-label="Geração de vídeos">
+      <div><h2>{g.ligada ? 'Geração ligada' : 'Geração pausada'}</h2>
+        <p>{g.cheia ? `A fila está cheia, com ${g.max} vídeos. ${g.ligada ? 'Marque um como postado para sair outro.' : 'Mesmo ligando, só sai outro quando você marcar um como postado.'}`
+          : g.ligada ? `A VM faz vídeos novos à${g.horas[0] === '0h' ? '' : 's'} ${lista(g.horas)}.` : 'A VM não faz vídeos novos deste canal até você ligar.'}</p></div>
+      <button className={'pill' + (g.ligada ? '' : ' main')} disabled={indo} onClick={trocar}>{indo ? 'Só um momento…' : g.ligada ? 'Pausar geração' : 'Voltar a gerar vídeos'}</button>
+    </section>
+  );
+}
+
 function Video({ v, onMudou, avisar }) {
   const [legenda, setLegenda] = useState(v.legenda), [salva, setSalva] = useState(v.legenda);
   const [src, setSrc] = useState(v.video), [indo, setIndo] = useState(false), [certeza, setCerteza] = useState(null);
@@ -136,7 +154,8 @@ export default function Videos({ avisar }) {
   return (
     <Enter>
       {erro && <p className="aviso ruim" role="alert">{erro}</p>}
-      {!dados.fila.length && <section className="blank"><h2>Nenhum vídeo esperando</h2><p>Quando a VM terminar um vídeo, ele aparece aqui para você assistir e baixar.</p></section>}
+      {dados.geracao && <Geracao g={dados.geracao} onMudou={buscar} avisar={avisar} />}
+      {!dados.fila.length && <section className="blank"><h2>Nenhum vídeo esperando</h2><p>{dados.geracao?.ligada === false ? 'Ligue a geração para a VM fazer o próximo.' : 'Quando a VM terminar um vídeo, ele aparece aqui para você assistir e baixar.'}</p></section>}
       {dados.fila.map(v => <Video key={v.id} v={v} onMudou={buscar} avisar={avisar} />)}
       {dados.publicados.length > 0 && (
         <section>

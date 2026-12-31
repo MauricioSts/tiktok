@@ -141,3 +141,4 @@ textarea { resize: vertical; min-height: 120px; } .video textarea { width: auto;
 .chart .card-head { margin-bottom: 0; } .chart .card-head span { font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; } .chart .readout { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 0 8px; } .readout p + p { flex: none; }
 .ajustes p { font-size: 15px; color: var(--muted); margin-top: -6px; }
 .topo + .seg { margin-top: 18px; }
+.geracao { display: grid; gap: 14px; } .geracao h2 { font-size: 20px; } .geracao p { color: var(--muted); font-size: 15px; margin-top: 4px; } .geracao .pill { width: 100%; height: 52px; border-radius: 26px; font-weight: 600; justify-self: stretch; }
